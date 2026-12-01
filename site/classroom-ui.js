@@ -16,6 +16,7 @@
   stripHeadlinePeriods();
   const api = window.CareerCanvasClassroom;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const LESSON_TOTAL = (window.CC_LESSONS || []).reduce((n, unit) => n + (unit.lessons || []).length, 0) || 15;
   const classSelect = document.querySelector("#teacher-class-select");
   const selectedClassId = () => classSelect?.value || "";
   async function loadTeacherClasses(selectId) {
@@ -217,8 +218,10 @@
       students.innerHTML = data.students.length ? data.students.sort((a,b)=>a.username.localeCompare(b.username)).map(s => {
         const complete = Object.values(s.deliverables || {}).filter(Boolean).length;
         const results = Object.keys(s.careerQuizResults || {}).length;
+        const lessonsDone = Object.keys(s.lessonProgress?.done || {}).length;
+        const lessonXp = s.lessonProgress?.xp || 0;
         const studentId = s.id || s.usernameKey;
-        return `<div class="teacher-row" data-student-id="${esc(studentId)}" data-student-name="${esc(s.username)}"><div><strong>${esc(s.username)}</strong><span>${complete}/4 project pieces · ${results}/3 career quizzes<br>Last active ${s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleDateString() : "—"}</span></div><div class="teacher-row-actions"><button class="small-button" type="button" data-lock-student="${s.locked ? "0" : "1"}" title="${s.locked ? "Only the current device can use this name" : "Anyone with the class code can rejoin under this name"}">${s.locked ? "Unlock name" : "Lock name"}</button><button class="small-button danger-button" type="button" data-delete-student>Delete student</button></div></div>`;
+        return `<div class="teacher-row" data-student-id="${esc(studentId)}" data-student-name="${esc(s.username)}"><div><strong>${esc(s.username)}</strong><span>${complete}/4 project pieces · ${results}/3 career quizzes<br>${lessonsDone}/${LESSON_TOTAL} lessons · ${lessonXp} XP<br>Last active ${s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleDateString() : "—"}</span></div><div class="teacher-row-actions"><button class="small-button" type="button" data-lock-student="${s.locked ? "0" : "1"}" title="${s.locked ? "Only the current device can use this name" : "Anyone with the class code can rejoin under this name"}">${s.locked ? "Unlock name" : "Lock name"}</button><button class="small-button danger-button" type="button" data-delete-student>Delete student</button></div></div>`;
       }).join("") : '<p class="empty">No students have joined yet.</p>';
       const quizzes = document.querySelector("#teacher-quiz-list");
       quizzes.innerHTML = data.quizzes.length ? data.quizzes.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))).map(q => `<div class="teacher-row" data-quiz-id="${esc(q.id)}"><div><strong>${esc(q.title || "Untitled quiz")}</strong><span>By ${esc(q.ownerUsername)} · ${q.questions?.length || 0} questions · ${esc(q.status)}</span></div><div class="teacher-row-actions"><a class="small-button" href="play.html?id=${encodeURIComponent(q.id)}&teacher=1&class=${encodeURIComponent(classId)}">Play</a><button class="small-button" data-status="${q.status === "published" ? "pending" : "published"}">${q.status === "published" ? "Unpublish" : "Publish"}</button></div></div>`).join("") : '<p class="empty">No quizzes have been submitted.</p>';
